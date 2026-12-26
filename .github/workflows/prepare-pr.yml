@@ -1,0 +1,29 @@
+# Temporary, in my fork only: turns serie.patch (beside this file) into the branch perf/m1-same-picture.
+name: prepare-pr
+on:
+  push:
+    paths: [".github/workflows/serie.patch"]
+permissions:
+  contents: write
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply the patches and push the branch
+        env:
+          TOKEN: ${{ github.token }}
+          QUI: ${{ github.actor }}
+          ID: ${{ github.actor_id }}
+        run: |
+          set -eu
+          base=b584c56e3727ee5d661904fc4939ce9dd1d523b1
+          branche=perf/m1-same-picture
+          courriel="$ID+$QUI@users.noreply.github.com"
+          sed "s/^From: ZverDVD[- ]contributor <.*>\$/From: $QUI <$courriel>/" .github/workflows/serie.patch > "$RUNNER_TEMP/serie.patch"
+          git clone -q --single-branch --branch development https://github.com/Animacustoms/ZverDVD_M1_Max.git "$RUNNER_TEMP/w"
+          cd "$RUNNER_TEMP/w"
+          git checkout -q --detach "$base"
+          git -c user.name="$QUI" -c user.email="$courriel" am -q "$RUNNER_TEMP/serie.patch"
+          git log --format='%an  %s' "$base..HEAD"
+          git push "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" "HEAD:refs/heads/$branche"
