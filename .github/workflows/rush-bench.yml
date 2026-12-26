@@ -1,0 +1,29 @@
+# Temporary, in my fork only: turns rush-bench.patch (beside this file) into the branch tools/rush-bench.
+name: rush-bench
+on:
+  push:
+    paths: [".github/workflows/rush-bench.patch"]
+permissions:
+  contents: write
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply the patches and push the branch
+        env:
+          TOKEN: ${{ github.token }}
+          QUI: ${{ github.actor }}
+          ID: ${{ github.actor_id }}
+        run: |
+          set -eu
+          base=b584c56e3727ee5d661904fc4939ce9dd1d523b1
+          branche=tools/rush-bench
+          courriel="$ID+$QUI@users.noreply.github.com"
+          sed "s/^From: ZverDVD[- ]contributor <.*>\$/From: $QUI <$courriel>/" .github/workflows/rush-bench.patch > "$RUNNER_TEMP/rush-bench.patch"
+          git clone -q --single-branch --branch development https://github.com/Animacustoms/ZverDVD_M1_Max.git "$RUNNER_TEMP/w"
+          cd "$RUNNER_TEMP/w"
+          git checkout -q --detach "$base"
+          git -c user.name="$QUI" -c user.email="$courriel" am -q "$RUNNER_TEMP/rush-bench.patch"
+          git log --format='%an  %s' "$base..HEAD"
+          git push "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" "HEAD:refs/heads/$branche"
